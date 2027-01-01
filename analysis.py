@@ -1,9 +1,10 @@
 """Streaming service user behaviour analysis.
 
-Audits the data, compares watch hours across genres, countries, viewing
-times and age groups, tests whether the differences are real, and saves
-charts to the charts/ folder.
-Run from the repo root:  python analysis.py
+Audits the data, compares watch hours across genres, countries,
+viewing times, age groups and price plans, performs statistical
+hypothesis testing, and saves charts to the charts/ folder.
+
+Run from the repo root: python analysis.py
 """
 from pathlib import Path
 
@@ -22,6 +23,7 @@ df = pd.read_csv(DATA, parse_dates=["Join_Date", "Last_Login"])
 
 # ---- 1. Data quality audit ----
 print("Shape:", df.shape)
+print("Data types:\n", df.dtypes)
 print("Missing values:", int(df.isna().sum().sum()))
 print("Duplicate rows:", int(df.duplicated().sum()))
 print("Membership status:", df["Membership_Status"].value_counts().to_dict())
