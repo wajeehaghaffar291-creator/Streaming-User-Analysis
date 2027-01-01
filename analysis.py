@@ -50,11 +50,49 @@ print("Share of users who watched more movies than series:",
 signups = df.groupby(df["Join_Date"].dt.to_period("Q")).size()
 print("\nNew users per quarter:\n", signups)
 
-# ---- 7. Are the differences real? One-way ANOVA on watch hours ----
-print("\nOne-way ANOVA (p > 0.05 means the group differences could be chance):")
-for col in ["Favorite_Genre", "Country", "Primary_Watch_Time", "Age_Group", "Monthly_Price"]:
-    groups = [g["Watch_Hours"].values for _, g in df.groupby(col)]
-    print(f"  {col}: p = {stats.f_oneway(*groups).pvalue:.3f}")
+# ---- 7. Statistical Analysis: Welch's ANOVA and Levene's Test ----
+
+print("\nStatistical Hypothesis Testing")
+
+factors = [
+    "Favorite_Genre",
+    "Country",
+    "Primary_Watch_Time",
+    "Age_Group",
+    "Monthly_Price"
+]
+
+alpha = 0.05
+rows = []
+
+for col in factors:
+    clean = df[[col, "Watch_Hours"]].dropna()
+
+    groups = [
+        g["Watch_Hours"].to_numpy()
+        for _, g in clean.groupby(col)
+        if len(g) >= 2
+    ]
+
+    if len(groups) < 2:
+        print(f"Skipping {col}: insufficient groups")
+        continue
+
+    res = stats.f_oneway(*groups, equal_var=False)
+    lev_stat, lev_p = stats.levene(*groups)
+
+    rows.append({
+        "Factor": col,
+        "Groups": len(groups),
+        "F_statistic": round(res.statistic, 4),
+        "P_value": round(res.pvalue, 4),
+        "Significant": res.pvalue < alpha,
+        "Levene_P": round(lev_p, 4)
+    })
+
+results = pd.DataFrame(rows)
+
+print(results.to_string(index=False))
 
 # ---- Charts ----
 fig, ax = plt.subplots(figsize=(7, 4))
@@ -93,3 +131,16 @@ fig.tight_layout(); fig.savefig(CHARTS / "5_corr_heatmap.png", dpi=150); plt.clo
 pairs = corr.where(np.triu(np.ones(corr.shape), 1).astype(bool)).stack()
 top = pairs.abs().sort_values(ascending=False).index[0]
 print("\nStrongest correlation:", top, round(pairs[top], 2))
+
+# ---- 8. Correlation Analysis with Watch Hours ----
+
+print("\nCorrelation Analysis with Watch Hours")
+
+correlations = corr["Watch_Hours"].drop(
+    ["Watch_Hours"], errors="ignore"
+)
+
+print(correlations)
+
+print("\nAll absolute correlations below 0.1:",
+      (correlations.abs() < 0.1).all())
